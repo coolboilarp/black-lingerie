@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Interactive Girl – 10x</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0908;
+    color: #e8e0d5;
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 12px 16px;
+    background: #12100e;
+    border-bottom: 1px solid #2a241e;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    color: #c4a574;
+    letter-spacing: 0.03em;
+  }
+
+  .status {
+    font-size: 0.78rem;
+    color: #a89f92;
+  }
+
+  #canvas-container {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(ellipse at center, #1a1612 0%, #0a0908 75%);
+  }
+
+  canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(16,14,12,0.92);
+    border: 1px solid #2a241e;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    backdrop-filter: blur(10px);
+    min-width: 200px;
+  }
+
+  .overlay strong { color: #c4a574; }
+
+  .main-buttons {
+    position: absolute;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 30;
+  }
+
+  .main-buttons button {
+    background: #1c1814;
+    border: 1px solid #3a322a;
+    color: #e8e0d5;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    min-width: 104px;
+    transition: all 0.2s ease;
+  }
+
+  .main-buttons button:hover {
+    border-color: #c4a574;
+    color: #c4a574;
+  }
+
+  .main-buttons button.active {
+    background: #c4a574;
+    color: #0a0908;
+    border-color: #c4a574;
+  }
+
+  .command-bar {
+    padding: 10px 12px;
+    background: #12100e;
+    border-top: 1px solid #2a241e;
+    display: flex;
+    gap: 8px;
+  }
+
+  #commandInput {
+    flex: 1;
+    background: #1c1814;
+    border: 1px solid #3a322a;
+    border-radius: 10px;
+    padding: 11px 13px;
+    color: #e8e0d5;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  #commandInput:focus { border-color: #c4a574; }
+
+  #sendBtn {
+    background: #c4a574;
+    color: #0a0908;
+    border: none;
+    border-radius: 10px;
+    padding: 0 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .log {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(16,14,12,0.94);
+    border: 1px solid #2a241e;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 0.8rem;
+    max-width: 260px;
+    color: #b8aea0;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Interactive Girl</h1>
+  <div class="status" id="statusText">Ready</div>
+</header>
+
+<div id="canvas-container">
+  <div class="overlay">
+    <div><strong>Clothes:</strong> <span id="clothesLabel">Shirt + Pants</span></div>
+    <div><strong>Pose:</strong> <span id="poseLabel">Standing</span></div>
+    <div><strong>Wet:</strong> <span id="wetLabel">No</span></div>
+    <div><strong>Cum:</strong> <span id="cumLabel">No</span></div>
+    <div><strong>Action:</strong> <span id="actionLabel">Idle</span></div>
+  </div>
+
+  <div class="main-buttons">
+    <button id="btnHand" onclick="toggleHand()">Hand</button>
+    <button id="btnFuck" onclick="toggleFuck()">Fuck</button>
+    <button id="btnPose" onclick="cyclePose()">Poses</button>
+  </div>
+
+  <div class="log" id="actionLog">She stands in normal clothes, waiting for you...</div>
+</div>
+
+<div class="command-bar">
+  <input type="text" id="commandInput" placeholder="take off shirt • take off pants • spread • get wet • cum..." autofocus>
+  <button id="sendBtn">Send</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  // ====================== STATE ======================
+  const state = {
+    shirt: true,
+    pants: true,
+    bra: true,
+    panties: true,
+
+    pose: "standing",
+    wet: false,
+    cum: false,
+    cumLevel: 0,
+
+    handMode: false,
+    fucking: false,
+    fuckPhase: 0,
+    fingerPhase: 0
+  };
+
+  const poseList = ["standing", "sitting", "spread", "doggy", "facesit"];
+  let poseIndex = 0;
+
+  // ====================== THREE SETUP ======================
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(0, 1.38, 3.05);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x404040, 0.5));
+  const keyLight = new THREE.DirectionalLight(0xfff0e0, 1.15);
+  keyLight.position.set(2.6, 4.2, 3.0);
+  scene.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0x7080b0, 0.32);
+  fillLight.position.set(-2.8, 1.8, -1.5);
+  scene.add(fillLight);
+
+  // ===== MATERIALS =====
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0c9a0, roughness: 0.38, metalness: 0.04 });
+  const pinkMat = new THREE.MeshStandardMaterial({ color: 0xe09090, roughness: 0.22 });
+  const wetMat  = new THREE.MeshStandardMaterial({ color: 0xd06070, roughness: 0.12, metalness: 0.08 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.32 });
+
+  // ===== BODY =====
+  const body = new THREE.Group();
+  scene.add(body);
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.265, 0.51, 8, 16), skinMat);
+  torso.position.y = 1.11;
+  body.add(torso);
+
+  // Breasts
+  const breastGeo = new THREE.SphereGeometry(0.162, 16, 16);
+  const leftBreast = new THREE.Mesh(breastGeo, skinMat);
+  leftBreast.position.set(-0.152, 1.325, 0.235);
+  leftBreast.scale.set(1.05, 0.9, 1.15);
+  body.add(leftBreast);
+  const rightBreast = leftBreast.clone();
+  rightBreast.position.x = 0.152;
+  body.add(rightBreast);
+
+  // Hips
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.325, 16, 16), skinMat);
+  hips.position.set(0, 0.71, 0.025);
+  hips.scale.set(1.18, 0.7, 1.08);
+  body.add(hips);
+
+  // Legs
+  const legGeo = new THREE.CapsuleGeometry(0.102, 0.68, 6, 12);
+  const leftLeg = new THREE.Mesh(legGeo, skinMat);
+  leftLeg.position.set(-0.148, 0.19, 0);
+  body.add(leftLeg);
+  const rightLeg = leftLeg.clone();
+  rightLeg.position.x = 0.148;
+  body.add(rightLeg);
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.172, 16, 16), skinMat);
+  head.position.y = 1.67;
+  body.add(head);
+
+  // Eyes
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a120b });
+  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
+  leftEye.position.set(-0.055, 1.70, 0.155);
+  body.add(leftEye);
+  const rightEye = leftEye.clone();
+  rightEye.position.x = 0.055;
+  body.add(rightEye);
+
+  // Lips
+  const lips = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), new THREE.MeshStandardMaterial({ color: 0xb86060 }));
+  lips.position.set(0, 1.605, 0.155);
+  lips.scale.set(1.35, 0.55, 0.65);
+  body.add(lips);
+
+  // Hair
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.192, 16, 16), new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.68 }));
+  hair.position.y = 1.73;
+  hair.scale.set(1.06, 1.18, 1.1);
+  body.add(hair);
+
+  // ===== PUSSY =====
+  const pussy = new THREE.Group();
+  pussy.position.set(0, 0.66, 0.27);
+  pussy.visible = false;
+  body.add(pussy);
+
+  const pussyOuter = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), pinkMat);
+  pussyOuter.scale.set(1.25, 0.65, 0.55);
+  pussy.add(pussyOuter);
+
+  const pussyInner = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), pinkMat);
+  pussyInner.position.z = 0.035;
+  pussy.add(pussyInner);
+
+  // ===== CLOTHING =====
+  const shirt = new THREE.Mesh(new THREE.CapsuleGeometry(0.295, 0.46, 6, 12), new THREE.MeshStandardMaterial({ color: 0x2a3a5c, roughness: 0.55 }));
+  shirt.position.y = 1.16;
+  body.add(shirt);
+
+  const pants = new THREE.Mesh(new THREE.CapsuleGeometry(0.285, 0.62, 6, 12), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }));
+  pants.position.y = 0.48;
+  body.add(pants);
+
+  const bra = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 12), darkMat);
+  bra.position.set(0, 1.325, 0.21);
+  bra.scale.set(1.38, 0.68, 0.68);
+  bra.visible = false;
+  body.add(bra);
+
+  const panties = new THREE.Mesh(new THREE.SphereGeometry(0.225, 12, 12), darkMat);
+  panties.position.set(0, 0.73, 0.07);
+  panties.scale.set(1.32, 0.48, 0.92);
+  panties.visible = false;
+  body.add(panties);
+
+  // Floor
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(3.2, 64),
+    new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: 0.9 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // ====================== HELPERS ======================
+  function refreshClothes() {
+    shirt.visible = state.shirt;
+    pants.visible = state.pants;
+    bra.visible = !state.shirt && state.bra;
+    panties.visible = !state.pants && state.panties;
+
+    const showPussy = !state.pants && !state.panties && 
+      (state.pose === "spread" || state.pose === "sitting" || state.pose === "facesit");
+    pussy.visible = showPussy;
+
+    pussyInner.material = state.wet || state.cum ? wetMat : pinkMat;
+  }
+
+  function refreshUI() {
+    const parts = [];
+    if (state.shirt) parts.push("Shirt");
+    if (state.pants) parts.push("Pants");
+    if (!state.shirt && state.bra) parts.push("Bra");
+    if (!state.pants && state.panties) parts.push("Panties");
+    if (parts.length === 0) parts.push("Naked");
+
+    document.getElementById('clothesLabel').textContent = parts.join(" + ");
+    document.getElementById('poseLabel').textContent = state.pose;
+    document.getElementById('wetLabel').textContent = state.wet ? "Very wet" : "No";
+    document.getElementById('cumLabel').textContent = state.cum ? "Loaded" : "No";
+
+    let action = "Idle";
+    if (state.handMode) action = "Fingering";
+    if (state.fucking) action = "Fucking";
+    document.getElementById('actionLabel').textContent = action;
+    document.getElementById('statusText').textContent = parts.join(" + ") + " • " + state.pose;
+  }
+
+  function log(msg) {
+    document.getElementById('actionLog').textContent = msg;
+  }
+
+  // ====================== BUTTONS ======================
+  function toggleHand() {
+    state.handMode = !state.handMode;
+    state.fucking = false;
+
+    document.getElementById('btnHand').classList.toggle('active', state.handMode);
+    document.getElementById('btnFuck').classList.remove('active');
+
+    if (state.handMode) {
+      // Clean undress sequence
+      if (state.shirt || state.pants) {
+        log("You start undressing her...");
+        setTimeout(() => { state.shirt = false; refreshClothes(); refreshUI(); }, 700);
+        setTimeout(() => { state.pants = false; refreshClothes(); refreshUI(); log("Pants off. Lingerie still on."); }, 1500);
+        setTimeout(() => {
+          state.bra = false;
+          state.panties = false;
+          state.pose = "spread";
+          refreshClothes();
+          refreshUI();
+          log("Fully naked. Legs spread. You begin fingering her...");
+        }, 2400);
+      } else {
+        state.pose = "spread";
+        log("You slide your fingers into her wet pussy...");
+      }
+    } else {
+      log("You stop.");
+    }
+    refreshUI();
+  }
+
+  function toggleFuck() {
+    state.fucking = !state.fucking;
+    state.handMode = false;
+
+    document.getElementById('btnFuck').classList.toggle('active', state.fucking);
+    document.getElementById('btnHand').classList.remove('active');
+
+    if (state.fucking) {
+      state.pants = false;
+      state.panties = false;
+      state.pose = "spread";
+      refreshClothes();
+      log("You push inside her and start fucking. Click again to stop.");
+    } else {
+      log("You pull out and stop.");
+    }
+    refreshUI();
+  }
+
+  function cyclePose() {
+    poseIndex = (poseIndex + 1) % poseList.length;
+    state.pose = poseList[poseIndex];
+    log("Pose → " + state.pose);
+    refreshUI();
+  }
+
+  // ====================== COMMANDS ======================
+  function runCommand(text) {
+    const cmd = text.toLowerCase().trim();
+    log(`She heard: "${text}"`);
+
+    if (cmd.includes("take off shirt") || cmd.includes("remove shirt")) {
+      state.shirt = false;
+      log("Shirt removed. Bra still on.");
+    } else if (cmd.includes("take off pants") || cmd.includes("remove pants")) {
+      state.pants = false;
+      log("Pants removed. Panties still on.");
+    } else if (cmd.includes("take off bra") || cmd.includes("remove bra")) {
+      state.bra = false;
+      log("Bra removed.");
+    } else if (cmd.includes("take off panties") || cmd.includes("remove panties") || cmd.includes("lingerie")) {
+      state.panties = false;
+      log("Panties removed.");
+    } else if (cmd.includes("naked") || cmd.includes("everything")) {
+      state.shirt = state.pants = state.bra = state.panties = false;
+      log("She is completely naked.");
+    } else if (cmd.includes("spread")) {
+      state.pose = "spread";
+      log("She spreads her legs.");
+    } else if (cmd.includes("sit")) {
+      state.pose = "sitting";
+      log("She sits down.");
+    } else if (cmd.includes("wet")) {
+      state.wet = true;
+      log("Her pussy becomes very wet.");
+    } else if (cmd.includes("cum")) {
+      state.cum = true;
+      state.wet = true;
+      state.cumLevel = 1;
+      log("She cums hard...");
+    }
+
+    refreshClothes();
+    refreshUI();
+  }
+
+  // Events
+  document.getElementById('sendBtn').onclick = () => {
+    const val = document.getElementById('commandInput').value;
+    if (val.trim()) {
+      runCommand(val);
+      document.getElementById('commandInput').value = "";
+    }
+  };
+
+  document.getElementById('commandInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('sendBtn').click();
+  });
+
+  function onResize() {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  // ====================== ANIMATION LOOP ======================
+  const target = { bodyY: 0.08, camZ: 3.05, camY: 1.38 };
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    // Pose targets
+    if (state.pose === "standing") {
+      target.bodyY = 0.08;
+      leftLeg.rotation.z = 0;
+      rightLeg.rotation.z = 0;
+      body.rotation.x = 0;
+    } else if (state.pose === "sitting") {
+      target.bodyY = -0.18;
+      leftLeg.rotation.z = 0.15;
+      rightLeg.rotation.z = -0.15;
+    } else if (state.pose === "spread") {
+      target.bodyY = -0.22;
+      leftLeg.rotation.z = 0.55;
+      rightLeg.rotation.z = -0.55;
+      body.rotation.x = 0;
+    } else if (state.pose === "doggy") {
+      target.bodyY = -0.28;
+      body.rotation.x = 0.45;
+    } else if (state.pose === "facesit") {
+      target.camZ = 0.95;
+      target.camY = 0.65;
+    }
+
+    // Smooth lerp
+    body.position.y += (target.bodyY - body.position.y) * 0.08;
+    camera.position.z += (target.camZ - camera.position.z) * 0.07;
+    camera.position.y += (target.camY - camera.position.y) * 0.07;
+
+    // Breathing
+    const t = Date.now() * 0.002;
+    const breath = Math.sin(t) * 0.011;
+    torso.scale.y = 1 + breath;
+    leftBreast.position.y = 1.325 + breath * 0.5;
+    rightBreast.position.y = 1.325 + breath * 0.5;
+
+    // Fingering
+    if (state.handMode) {
+      state.fingerPhase += 0.09;
+      const depth = (Math.sin(state.fingerPhase) + 1) * 0.5;
+      pussyInner.position.z = 0.035 + depth * 0.055;
+      pussyInner.scale.setScalar(1 + depth * 0.35);
+
+      if (depth > 0.88) {
+        state.cumLevel += 0.0022;
+        if (state.cumLevel >= 1 && !state.cum) {
+          state.cum = true;
+          state.wet = true;
+          log("She cums on your fingers...");
+          refreshUI();
+        }
+      }
+    }
+
+    // Fucking
+    if (state.fucking) {
+      state.fuckPhase += 0.13;
+      const thrust = (Math.sin(state.fuckPhase) + 1) * 0.5;
+      body.position.z = thrust * 0.11;
+      hips.position.z = 0.025 + thrust * 0.07;
+
+      if (thrust > 0.9) {
+        state.cumLevel += 0.003;
+        if (state.cumLevel >= 1.05) {
+          state.cum = true;
+          state.wet = true;
+        }
+      }
+    } else {
+      body.position.z *= 0.85;
+    }
+
+    // Cum pulse
+    if (state.cum) {
+      const pulse = 1.2 + Math.sin(Date.now() * 0.012) * 0.09;
+      pussyInner.scale.setScalar(pulse);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  // Init
+  refreshClothes();
+  refreshUI();
+  animate();
+</script>
+</body>
+</html>
