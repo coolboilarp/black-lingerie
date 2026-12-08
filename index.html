@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>seaP Studio // Cursor-Style Multi-Model AI</title>
+  <style>
+    :root {
+      --bg-void: #06070a;
+      --bg-panel: rgba(13, 16, 23, 0.85);
+      --bg-elevated: rgba(20, 25, 36, 0.92);
+      --bg-input: rgba(9, 11, 17, 0.96);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(99, 102, 241, 0.45);
+      --accent-vector: #06b6d4;
+      --accent-apex: #8b5cf6;
+      --accent-kivo: #f59e0b;
+      --accent-active: #06b6d4;
+      --accent-emerald: #10b981;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(139, 92, 246, 0.11), transparent 40%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-active); }
+
+    /* Top Command Bar */
+    .topbar {
+      height: 56px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 0.94rem;
+      white-space: nowrap;
+    }
+
+    .brand-orb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent-active);
+      box-shadow: 0 0 14px var(--accent-active);
+      animation: pulseOrb 2.2s infinite ease-in-out;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.28); opacity: 1; }
+    }
+
+    /* Section Switcher Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.38);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent-active);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.18);
+    }
+
+    .badge-non-ai {
+      font-size: 0.62rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-family: var(--font-mono);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* XP Status Pill */
+    .xp-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 20, 30, 0.92);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+    }
+
+    .xp-bar-wrap {
+      width: 64px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, var(--accent-vector), var(--accent-apex), var(--accent-kivo));
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main 3-Pane Cursor IDE Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px 1fr 295px;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pane {
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .pane-left { border-right: 1px solid var(--border-subtle); }
+    .pane-right { border-left: 1px solid var(--border-subtle); }
+
+    .pane-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    /* Buttons & Outlines */
+    .btn {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-active);
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-active), #6366f1);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 24px rgba(99, 102, 241, 0.42);
+    }
+
+    .btn-sm { padding: 5px 10px; font-size: 0.74rem; }
+
+    /* 3-Model Tree Selector Cards */
+    .model-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .model-node {
+      position: relative;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+    }
+
+    .model-node:hover {
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateX(2px);
+    }
+
+    .model-node.active[data-model="vector"] {
+      border-color: var(--accent-vector);
+      background: rgba(6, 182, 212, 0.12);
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.18);
+    }
+
+    .model-node.active[data-model="apex"] {
+      border-color: var(--accent-apex);
+      background: rgba(139, 92, 246, 0.14);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.22);
+    }
+
+    .model-node.active[data-model="kivo"] {
+      border-color: var(--accent-kivo);
+      background: rgba(245, 158, 11, 0.14);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22);
+    }
+
+    .model-node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--text-main);
+    }
+
+    .model-badge {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .model-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    /* History List */
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-item:hover, .history-item.active {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: var(--border-glow);
+    }
+
+    .history-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-meta {
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Center Stage Sections */
+    .section-view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      animation: fadeSlide 0.26s ease;
+    }
+
+    .section-view.active { display: flex; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Chat Area */
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .msg {
+      max-width: 86%;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.89rem;
+      line-height: 1.55;
+      border: 1px solid var(--border-subtle);
+      animation: msgPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes msgPop {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.14));
+      border-color: var(--border-glow);
+    }
+
+    .msg-ai {
+      align-self: flex-start;
+      background: var(--bg-elevated);
+    }
+
+    .msg-tag {
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      color: var(--accent-active);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .msg pre {
+      background: #050609;
+      border: 1px solid var(--border-subtle);
+      padding: 11px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      margin-top: 8px;
+      color: #a5b4fc;
+    }
+
+    /* Cursor-Style Composer with Quick Model Switcher */
+    .composer-wrap {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(9, 11, 17, 0.82);
+    }
+
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-model-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .q-pill {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .q-pill.active[data-model="vector"] {
+      color: var(--accent-vector);
+      border-color: var(--accent-vector);
+      background: rgba(6, 182, 212, 0.14);
+    }
+
+    .q-pill.active[data-model="apex"] {
+      color: #c4b5fd;
+      border-color: var(--accent-apex);
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    .q-pill.active[data-model="kivo"] {
+      color: #fcd34d;
+      border-color: var(--accent-kivo);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .composer-box {
+      display: flex;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      transition: var(--transition);
+    }
+
+    .composer-box:focus-within {
+      border-color: var(--accent-active);
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.18);
+    }
+
+    .composer-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.89rem;
+      resize: none;
+      outline: none;
+      min-height: 24px;
+      max-height: 120px;
+      padding: 4px;
+    }
+
+    /* Info Trainer & Cards */
+    .training-grid {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-outline {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      transition: var(--transition);
+    }
+
+    .card-outline:hover { border-color: var(--border-glow); }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .input-field, .textarea-field, .select-field {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      outline: none;
+      transition: var(--transition);
+      width: 100%;
+    }
+
+    .input-field:focus, .textarea-field:focus, .select-field:focus {
+      border-color: var(--accent-active);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.2);
+    }
+
+    .knowledge-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: 0.81rem;
+    }
+
+    /* Non-AI Sandbox & Scratchpad */
+    .sandbox-split {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      height: 100%;
+      gap: 1px;
+      background: var(--border-subtle);
+    }
+
+    .code-area {
+      width: 100%;
+      height: 100%;
+      background: #07090e;
+      color: #38bdf8;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      padding: 14px;
+      border: none;
+      outline: none;
+      resize: none;
+    }
+
+    .preview-frame {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border: none;
+    }
+
+    /* Right Inspector Sliders & Neural Canvas */
+    .inspector-body {
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .slider-control {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-active);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px var(--accent-active);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    #neuralCanvas {
+      width: 100%;
+      height: 130px;
+      background: rgba(5, 7, 11, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    /* seaP API Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 9, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+      z-index: 60;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: #0e121b;
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      animation: msgPop 0.22s ease;
+    }
+
+    /* Mobile Bottom Dock & Responsive Drawers */
+    .mobile-dock {
+      display: none;
+      height: 54px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      justify-content: space-around;
+      align-items: center;
+      z-index: 40;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .pane-left, .pane-right {
+        position: fixed;
+        top: 56px;
+        bottom: 54px;
+        width: 86%;
+        max-width: 330px;
+        z-index: 35;
+        transform: translateX(-105%);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .pane-right {
+        right: 0;
+        left: auto;
+        transform: translateX(105%);
+      }
+      .pane-left.open, .pane-right.open { transform: translateX(0); }
+      .mobile-dock { display: flex; }
+      .nav-tabs { overflow-x: auto; max-width: 48vw; }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <span>seaP // STUDIO</span>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="chat">⚡ AI Studio</button>
+      <button class="nav-tab" data-tab="trainer">🧠 Info Trainer</button>
+      <button class="nav-tab" data-tab="sandbox">🛠 Sandbox <span class="badge-non-ai">NON-AI</span></button>
+      <button class="nav-tab" data-tab="notes">📝 Notes <span class="badge-non-ai">NON-AI</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="btn btn-sm" id="openApiModalBtn" title="Configure seaP API">🔌 seaP API</button>
+      <div class="xp-pill" title="seaP Neural Training Level">
+        <span id="levelBadge" style="color: var(--accent-active); font-weight: 700;">LV.1</span>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpFill"></div></div>
+        <span class="hide-sm" id="xpText">0/100</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- Left Pane: Session History -->
+    <aside class="pane pane-left" id="leftDrawer">
+      <div class="pane-header">
+        <span>Session History</span>
+        <button class="btn btn-sm" id="newChatBtn">+ New</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="pane-header" style="border-top: 1px solid var(--border-subtle);">
+        <span>Synaptic Nodes</span>
+        <span id="nodeCount" style="color: var(--accent-emerald);">0</span>
+      </div>
+      <div style="padding: 10px 14px; font-size: 0.74rem; color: var(--text-dim); line-height: 1.4;">
+        Powered by <strong>seaP v2.0</strong>. Chatting auto-trains your neural graph across all 3 models.
+      </div>
+    </aside>
+
+    <!-- Center Pane: Dynamic Sections -->
+    <section class="pane" style="background: transparent;">
+
+      <!-- SECTION 1: AI Studio Chat -->
+      <div class="section-view active" id="view-chat">
+        <div class="chat-feed" id="chatFeed"></div>
+        <div class="composer-wrap">
+          <div class="composer-toolbar">
+            <div class="quick-model-pills" id="composerModelPills">
+              <button class="q-pill active" data-model="vector">● vector Pro</button>
+              <button class="q-pill" data-model="apex">◆ apex Pro++</button>
+              <button class="q-pill" data-model="kivo">★ kivo Ultra Max++</button>
+            </div>
+            <span id="apiStatusTag" style="font-size: 0.7rem; font-family: var(--font-mono); color: var(--accent-emerald);">seaP Core: Embedded</span>
+          </div>
+          <div class="composer-box">
+            <textarea class="composer-input" id="promptInput" rows="1" placeholder="Ask vector Pro, apex Pro++, or kivo Ultra Max++..."></textarea>
+            <button class="btn btn-primary" id="sendBtn">Run ↵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: Specific Information System (AI Trainer) -->
+      <div class="section-view" id="view-trainer">
+        <div class="training-grid">
+          <div class="card-outline">
+            <h3 style="font-size: 0.95rem; margin-bottom: 6px; color: var(--accent-active);">Specific Information System — seaP Knowledge Trainer</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px;">
+              Train custom logic, game mechanics, or exact facts into the <strong>seaP API</strong>. Higher-tier models synthesize deeper multi-node combinations.
+            </p>
+            <div class="field-group">
+              <label class="field-label">KNOWLEDGE DOMAIN</label>
+              <select class="select-field" id="trainDomain">
+                <option value="Everyday & General">Everyday & General (vector Pro)</option>
+                <option value="Complex Systems & Analysis">Complex Systems & Analysis (apex Pro++)</option>
+                <option value="Code & Tough Game Physics">Code & Tough Game Physics (kivo Ultra Max++)</option>
+                <option value="Custom Rule / Fact">Custom Rule / Fact</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">TRIGGER KEYWORDS (Comma-separated)</label>
+              <input type="text" class="input-field" id="trainKeywords" placeholder="e.g., physics, raycast, chassis, algorithm" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">TRAINED PAYLOAD / RESPONSE DATA</label>
+              <textarea class="textarea-field" id="trainPayload" rows="3" placeholder="Enter exact code patterns, rules, or specialized knowledge..."></textarea>
+            </div>
+            <button class="btn btn-primary" id="injectKnowledgeBtn">+ Train seaP Node (+35 XP)</button>
+          </div>
+
+          <div class="card-outline">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h4 style="font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em;">Trained seaP Memory Nodes</h4>
+              <button class="btn btn-sm" id="exportBrainBtn">Export JSON</button>
+            </div>
+            <div id="knowledgeList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: Non-AI Live Code Sandbox -->
+      <div class="section-view" id="view-sandbox">
+        <div class="pane-header">
+          <span>Pure HTML / CSS / JS Sandbox (Non-AI Utility)</span>
+          <button class="btn btn-primary btn-sm" id="runSandboxBtn">▶ Run Code</button>
+        </div>
+        <div class="sandbox-split">
+          <textarea class="code-area" id="sandboxCode"><!DOCTYPE html>
+<html>
+<body style="background:#090d16;color:#38bdf8;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0;">
+  <div style="text-align:center;border:1px solid #1e293b;padding:24px;border-radius:14px;background:#0f172a;">
+    <h2 style="margin:0 0 8px;">seaP Live Preview</h2>
+    <p style="color:#94a3b8;margin:0;">Test UI components or game scripts here.</p>
+  </div>
+</body>
+</html></textarea>
+          <iframe class="preview-frame" id="sandboxPreview" sandbox="allow-scripts"></iframe>
+        </div>
+      </div>
+
+      <!-- SECTION 4: Non-AI Scratchpad -->
+      <div class="section-view" id="view-notes">
+        <div class="pane-header">
+          <span>Developer Scratchpad (Non-AI Auto-Saved)</span>
+          <span id="noteStatus" style="color: var(--accent-emerald);">Saved</span>
+        </div>
+        <textarea class="code-area" id="scratchpadArea" style="color: var(--text-main); line-height: 1.6;" placeholder="Write project blueprints, game mechanics, or tasks here..."></textarea>
+      </div>
+
+    </section>
+
+    <!-- Right Pane: 3-Model Tree & Neural Controls -->
+    <aside class="pane pane-right" id="rightDrawer">
+      <div class="pane-header">
+        <span>seaP Model Tree</span>
+        <span style="color: var(--accent-active);">3 TIERS</span>
+      </div>
+      <div class="inspector-body">
+        <!-- 3-Option Model Tree -->
+        <div class="model-tree" id="sidebarModelTree">
+          <button class="model-node active" data-model="vector">
+            <div class="model-node-top">
+              <span>● vector Pro</span>
+              <span class="model-badge" style="color: var(--accent-vector);">1.0x XP</span>
+            </div>
+            <div class="model-desc">Everyday works, fast summaries, clean replies & daily assistant tasks.</div>
+          </button>
+
+          <button class="model-node" data-model="apex">
+            <div class="model-node-top">
+              <span>◆ apex Pro++</span>
+              <span class="model-badge" style="color: #c4b5fd;">1.4x XP</span>
+            </div>
+            <div class="model-desc">Complex work, deep multi-node reasoning, architecture & system logic.</div>
+          </button>
+
+          <button class="model-node" data-model="kivo">
+            <div class="model-node-top">
+              <span>★ kivo Ultra Max++</span>
+              <span class="model-badge" style="color: #fcd34d;">2.0x XP</span>
+            </div>
+            <div class="model-desc">Heavy coding, game engines, physics math, Luau/C++/JS & tough algorithms.</div>
+          </button>
+        </div>
+
+        <canvas id="neuralCanvas" width="255" height="130"></canvas>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span>LEARNING RATE</span>
+            <span id="valLearn" style="color: var(--accent-active);">1.5x</span>
+          </div>
+          <input type="range" id="sliderLearn" min="1" max="3" step="0.1" value="1.5" />
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span>CREATIVITY (TEMP)</span>
+            <span id="valTemp" style="color: var(--accent-apex);">0.70</span>
+          </div>
+          <input type="range" id="sliderTemp" min="0.1" max="1.0" step="0.05" value="0.7" />
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span>SYNAPSE DEPTH</span>
+            <span id="valDepth" style="color: var(--accent-emerald);">4 Nodes</span>
+          </div>
+          <input type="range" id="sliderDepth" min="1" max="8" step="1" value="4" />
+        </div>
+
+        <div class="card-outline" style="font-size: 0.76rem; color: var(--text-muted);">
+          <div id="rankTitle" style="color: var(--accent-kivo); font-family: var(--font-mono); font-weight: 700;">RANK: C — APPRENTICE</div>
+          <p style="margin-top: 5px; line-height: 1.4;">Switch to <strong>kivo Ultra Max++</strong> for 2.0x training XP and code synthesis.</p>
+        </div>
+
+        <button class="btn btn-sm" id="resetSystemBtn" style="color: #f87171; border-color: rgba(248,113,113,0.3);">Reset seaP Memory</button>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- seaP API Configuration Modal -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="font-size: 1rem; color: var(--accent-active);">🔌 seaP API v2.0 Gateway</h3>
+        <button class="btn btn-sm" id="closeApiModalBtn">✕</button>
+      </div>
+      <p style="font-size: 0.79rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.45;">
+        This website runs the <strong>seaP API</strong> natively in your browser. If you are running <code>seap-server.js</code>, enter your endpoint below to sync remotely.
+      </p>
+      <div class="field-group">
+        <label class="field-label">EXECUTION MODE</label>
+        <select class="select-field" id="apiModeSelect">
+          <option value="embedded">Embedded Browser Engine (Zero-Server)</option>
+          <option value="remote">Remote seaP REST Server (HTTP)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">seaP ENDPOINT URL</label>
+        <input type="text" class="input-field" id="apiEndpointInput" value="http://localhost:3000" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">seaP API KEY</label>
+        <input type="text" class="input-field" id="apiKeyInput" value="sp_live_98a7f6d5e4c3b2a100seap" />
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;">
+        <button class="btn btn-primary" id="saveApiConfigBtn">Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <footer class="mobile-dock">
+    <button class="btn btn-sm" id="toggleLeftBtn">☰ History</button>
+    <button class="btn btn-sm" id="closeDrawersBtn">⚡ Studio</button>
+    <button class="btn btn-sm" id="toggleRightBtn">🧠 Models & Controls</button>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * EMBEDDED seaP API v2.0 SDK & MULTI-MODEL NEURAL ENGINE
+     * Models: vector Pro | apex Pro++ | kivo Ultra Max++
+     * =========================================================================
+     */
+    class SeaPEngine {
+      constructor() {
+        this.MODELS = {
+          vector: {
+            id: 'seap-vector-pro',
+            name: 'vector Pro',
+            xpMult: 1.0,
+            color: '#06b6d4',
+            role: 'Everyday Assistant'
+          },
+          apex: {
+            id: 'seap-apex-pro-plus',
+            name: 'apex Pro++',
+            xpMult: 1.4,
+            color: '#8b5cf6',
+            role: 'Complex Reasoning Architect'
+          },
+          kivo: {
+            id: 'seap-kivo-ultra-max',
+            name: 'kivo Ultra Max++',
+            xpMult: 2.0,
+            color: '#f59e0b',
+            role: 'Code & Game Engine Specialist'
+          }
+        };
+      }
+
+      async query({ prompt, modelKey, state, remoteConfig }) {
+        const model = this.MODELS[modelKey] || this.MODELS.vector;
+
+        // If user enabled Remote seaP Server mode, try HTTP API first
+        if (remoteConfig.mode === 'remote' && remoteConfig.endpoint) {
+          try {
+            const res = await fetch(`${remoteConfig.endpoint.replace(/\/$/, '')}/v1/chat`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${remoteConfig.apiKey}`
+              },
+              body: JSON.stringify({ prompt, model: model.id, depth: state.params.depth })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              return {
+                reply: data.reply,
+                xpGained: data.xpGained || Math.round(15 * model.xpMult * state.params.learnRate),
+                matchedCount: (data.matchedNodes || []).length,
+                modelName: model.name,
+                source: 'Remote seaP Server'
+              };
+            }
+          } catch (_) {
+            // Seamless fallback to Embedded seaP Core if server is unreachable
+          }
+        }
+
+        // Embedded seaP v2.0 Multi-Model Inference & Synaptic Scoring
+        const tokens = prompt.toLowerCase().replace(/[^a-z0-9_+#.\s]/g, ' ').split(/\s+/).filter(Boolean);
+
+        const scored = state.knowledge.map(node => {
+          let score = 0;
+          node.keywords.forEach(kw => {
+            if (tokens.some(t => t === kw || (t.length > 3 && (t.includes(kw) || kw.includes(t))))) {
+              score += 3;
+            }
+          });
+          if (node.payload.toLowerCase().includes(prompt.toLowerCase())) score += 5;
+          // Boost domain-aligned nodes for the selected model
+          if (modelKey === 'kivo' && /code|game|physics|script/i.test(node.domain)) score += 2;
+          if (modelKey === 'apex' && /complex|system|analysis/i.test(node.domain)) score += 2;
+          return { node, score };
+        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+        const matches = scored.slice(0, state.params.depth);
+        const xpGained = Math.round(16 * model.xpMult * state.params.learnRate);
+
+        let reply = '';
+
+        if (modelKey === 'vector') {
+          // vector Pro: Crisp, direct everyday output
+          if (matches.length > 0) {
+            reply = `${matches[0].node.payload}`;
+            if (matches.length > 1) {
+              reply += `\n\nRelated note: ${matches[1].node.payload}`;
+            }
+          } else {
+            reply = `Processed cleanly via vector Pro (Lv.${state.level}). Your input has been indexed into everyday memory (+${xpGained} XP).`;
+          }
+        } else if (modelKey === 'apex') {
+          // apex Pro++: Structured multi-node analytical breakdown
+          reply = `[apex Pro++ // Multi-Node Analysis — Depth ${state.params.depth}]\n`;
+          if (matches.length > 0) {
+            reply += matches.map((m, i) => `${i + 1}. (${m.node.domain}) ${m.node.payload}`).join('\n');
+          } else {
+            reply += `1. Context Decomposition: Parsed ${tokens.length} semantic tokens at Temp ${state.params.temp}.\n2. Synaptic Indexing: Stored new analytical pattern into seaP memory (+${xpGained} XP).\n3. Tip: Inject domain rules in the Info Trainer tab to sharpen multi-step deductions.`;
+          }
+        } else if (modelKey === 'kivo') {
+          // kivo Ultra Max++: Heavy code, game physics, and algorithm generator
+          const isLua = /\b(roblox|luau|lua|chassis|part|vector3)\b/i.test(prompt);
+          if (matches.length > 0) {
+            reply = `[kivo Ultra Max++ // Neural Code & Physics Synthesis]\n${matches[0].node.payload}\n\n`;
+          } else {
+            reply = `[kivo Ultra Max++ // High-Performance Synthesis — Lv.${state.level}]\n`;
+          }
+
+          if (isLua) {
+            reply += `\`\`\`lua\n-- seaP kivo Ultra Max++ Generated Physics Controller\nlocal RunService = game:GetService("RunService")\nlocal target = script.Parent\n\nRunService.Heartbeat:Connect(function(dt)\n    local velocity = target.AssemblyLinearVelocity\n    local downforce = -velocity.Magnitude * 1.85\n    target:ApplyImpulse(Vector3.new(0, downforce * dt, 0))\nend)\n\`\`\``;
+          } else {
+            reply += `\`\`\`javascript\n// seaP kivo Ultra Max++ High-Precision Engine (Lv.${state.level})\nclass KivoSimulation {\n  constructor(gravity = 9.81, substeps = 4) {\n    this.gravity = gravity;\n    this.substeps = substeps;\n  }\n  step(body, dt) {\n    const subDt = dt / this.substeps;\n    for (let i = 0; i < this.substeps; i++) {\n      body.vy += this.gravity * subDt;\n      body.y += body.vy * subDt;\n    }\n    return body;\n  }\n}\n\`\`\``;
+          }
+        }
+
+        return {
+          reply,
+          xpGained,
+          matchedCount: matches.length,
+          modelName: model.name,
+          source: 'Embedded seaP v2.0'
+        };
+      }
+    }
+
+    /**
+     * =========================================================================
+     * APPLICATION CONTROLLER
+     * =========================================================================
+     */
+    (() => {
+      const seaP = new SeaPEngine();
+      const STORAGE_KEY = 'seap_studio_v2';
+
+      const defaultState = {
+        xp: 25,
+        level: 1,
+        activeModel: 'vector',
+        apiConfig: {
+          mode: 'embedded',
+          endpoint: 'http://localhost:3000',
+          apiKey: 'sp_live_98a7f6d5e4c3b2a100seap'
+        },
+        sessions: [
+          {
+            id: 'sess-1',
+            title: 'seaP Multi-Model Initialization',
+            date: new Date().toLocaleDateString(),
+            messages: [
+              {
+                role: 'ai',
+                meta: 'seaP v2.0 // vector Pro',
+                text: 'seaP API v2.0 is active. Choose between vector Pro (everyday), apex Pro++ (complex work), or kivo Ultra Max++ (codes & tough games). Every prompt trains my memory and levels up my intelligence.'
+              }
+            ]
+          }
+        ],
+        activeSessionId: 'sess-1',
+        knowledge: [
+          {
+            id: 'k-1',
+            domain: 'Everyday & General',
+            keywords: ['seap', 'models', 'vector', 'apex', 'kivo'],
+            payload: 'seaP API routes prompts across vector Pro (daily tasks), apex Pro++ (complex reasoning), and kivo Ultra Max++ (code & game physics).'
+          }
+        ],
+        notes: '# seaP Workspace Notes\n- vector Pro: Fast daily prompts\n- apex Pro++: Multi-node system reasoning\n- kivo Ultra Max++: Game physics & tough code\n',
+        params: { learnRate: 1.5, temp: 0.7, depth: 4 }
+      };
+
+      let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
+      const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      // Elements
+      const chatFeed = document.getElementById('chatFeed');
+      const promptInput = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const historyList = document.getElementById('historyList');
+      const knowledgeList = document.getElementById('knowledgeList');
+      const xpFill = document.getElementById('xpFill');
+      const xpText = document.getElementById('xpText');
+      const levelBadge = document.getElementById('levelBadge');
+      const rankTitle = document.getElementById('rankTitle');
+      const nodeCount = document.getElementById('nodeCount');
+
+      function getRankName(lvl) {
+        if (lvl >= 25) return 'RANK: SSS+ — SOVEREIGN ARCHITECT';
+        if (lvl >= 15) return 'RANK: S — NEURAL MASTER';
+        if (lvl >= 8)  return 'RANK: A — SENIOR SYNTHESIZER';
+        if (lvl >= 3)  return 'RANK: B — ADAPTIVE ANALYST';
+        return 'RANK: C — APPRENTICE';
+      }
+
+      function addXP(amount) {
+        state.xp += amount;
+        while (state.xp >= state.level * 100) {
+          state.xp -= state.level * 100;
+          state.level += 1;
+        }
+        updateProgressionUI();
+        saveState();
+      }
+
+      function updateProgressionUI() {
+        const needed = state.level * 100;
+        const pct = Math.min(100, Math.round((state.xp / needed) * 100));
+        xpFill.style.width = pct + '%';
+        xpText.textContent = `${state.xp}/${needed}`;
+        levelBadge.textContent = `LV.${state.level}`;
+        rankTitle.textContent = getRankName(state.level);
+        nodeCount.textContent = state.knowledge.length;
+      }
+
+      function setActiveModel(modelKey) {
+        state.activeModel = modelKey;
+        const info = seaP.MODELS[modelKey] || seaP.MODELS.vector;
+        document.documentElement.style.setProperty('--accent-active', info.color);
+
+        document.querySelectorAll('.model-node').forEach(el => {
+          el.classList.toggle('active', el.dataset.model === modelKey);
+        });
+        document.querySelectorAll('.q-pill').forEach(el => {
+          el.classList.toggle('active', el.dataset.model === modelKey);
+        });
+
+        promptInput.placeholder = `Message ${info.name} (${info.role})...`;
+        saveState();
+      }
+
+      function autoLearnFromPrompt(text) {
+        const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w.length > 4);
+        const unique = [...new Set(words)].slice(0, 4);
+        if (unique.length >= 2 && text.length > 16) {
+          const isExplicit = /\b(remember|learn|means|rule:|fact:|save)\b/i.test(text);
+          if (isExplicit || Math.random() < 0.5) {
+            state.knowledge.unshift({
+              id: 'k-' + Date.now(),
+              domain: isExplicit ? 'Explicitly Trained Rule' : 'Auto-Learned Context',
+              keywords: unique,
+              payload: text.trim()
+            });
+            if (state.knowledge.length > 80) state.knowledge.pop();
+            renderKnowledge();
+          }
+        }
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = '';
+        state.sessions.forEach(sess => {
+          const el = document.createElement('div');
+          el.className = 'history-item' + (sess.id === state.activeSessionId ? ' active' : '');
+          el.innerHTML = `
+            <div class="history-title">${escapeHTML(sess.title)}</div>
+            <div class="history-meta"><span>${sess.messages.length} msgs</span><span>${sess.date}</span></div>
+          `;
+          el.onclick = () => {
+            state.activeSessionId = sess.id;
+            saveState();
+            renderHistory();
+            renderChat();
+            closeMobileDrawers();
+          };
+          historyList.appendChild(el);
+        });
+      }
+
+      function renderChat() {
+        const session = state.sessions.find(s => s.id === state.activeSessionId) || state.sessions[0];
+        chatFeed.innerHTML = '';
+        session.messages.forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'msg ' + (m.role === 'user' ? 'msg-user' : 'msg-ai');
+          div.innerHTML = `
+            <div class="msg-tag">${m.role === 'user' ? 'YOU' : escapeHTML(m.meta || 'seaP AI')}</div>
+            <div>${formatMessage(m.text)}</div>
+          `;
+          chatFeed.appendChild(div);
+        });
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      }
+
+      function renderKnowledge() {
+        knowledgeList.innerHTML = '';
+        state.knowledge.forEach(k => {
+          const item = document.createElement('div');
+          item.className = 'knowledge-chip';
+          item.innerHTML = `
+            <div style="max-width: 82%;">
+              <div style="font-size: 0.69rem; color: var(--accent-active); font-family: var(--font-mono);">${escapeHTML(k.domain)} [${escapeHTML(k.keywords.join(', '))}]</div>
+              <div style="margin-top: 3px; color: var(--text-main);">${escapeHTML(k.payload)}</div>
+            </div>
+            <button class="btn btn-sm" title="Remove Node">✕</button>
+          `;
+          item.querySelector('button').onclick = () => {
+            state.knowledge = state.knowledge.filter(x => x.id !== k.id);
+            saveState();
+            renderKnowledge();
+            updateProgressionUI();
+          };
+          knowledgeList.appendChild(item);
+        });
+        nodeCount.textContent = state.knowledge.length;
+      }
+
+      function formatMessage(str) {
+        const escaped = escapeHTML(str);
+        return escaped
+          .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+          .replace(/\n/g, '<br>');
+      }
+
+      function escapeHTML(str) {
+        return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      async function handleSend() {
+        const text = promptInput.value.trim();
+        if (!text) return;
+
+        const session = state.sessions.find(s => s.id === state.activeSessionId);
+        if (session.messages.length <= 1) {
+          session.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
+        }
+        session.messages.push({ role: 'user', text });
+        promptInput.value = '';
+        renderChat();
+
+        const res = await seaP.query({
+          prompt: text,
+          modelKey: state.activeModel,
+          state,
+          remoteConfig: state.apiConfig
+        });
+
+        addXP(res.xpGained);
+        autoLearnFromPrompt(text);
+
+        session.messages.push({
+          role: 'ai',
+          text: res.reply,
+          meta: `${res.modelName} // LV.${state.level} (+${res.xpGained} XP) // NODES: ${res.matchedCount}`
+        });
+
+        saveState();
+        renderChat();
+        renderHistory();
+      }
+
+      sendBtn.onclick = handleSend;
+      promptInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend();
+        }
+      });
+
+      // Model Switchers (Sidebar & Composer)
+      document.querySelectorAll('.model-node, .q-pill').forEach(btn => {
+        btn.onclick = () => setActiveModel(btn.dataset.model);
+      });
+
+      document.getElementById('newChatBtn').onclick = () => {
+        const id = 'sess-' + Date.now();
+        const activeInfo = seaP.MODELS[state.activeModel];
+        state.sessions.unshift({
+          id,
+          title: `${activeInfo.name} Session`,
+          date: new Date().toLocaleDateString(),
+          messages: [{ role: 'ai', meta: `seaP v2.0 // ${activeInfo.name}`, text: `Ready on ${activeInfo.name}.` }]
+        });
+        state.activeSessionId = id;
+        saveState();
+        renderHistory();
+        renderChat();
+      };
+
+      // Trainer Injection
+      document.getElementById('injectKnowledgeBtn').onclick = () => {
+        const domain = document.getElementById('trainDomain').value;
+        const kwRaw = document.getElementById('trainKeywords').value.trim();
+        const payload = document.getElementById('trainPayload').value.trim();
+        if (!kwRaw || !payload) return;
+
+        const keywords = kwRaw.split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+        state.knowledge.unshift({ id: 'k-' + Date.now(), domain, keywords, payload });
+        document.getElementById('trainKeywords').value = '';
+        document.getElementById('trainPayload').value = '';
+        addXP(35);
+        renderKnowledge();
+        saveState();
+      };
+
+      document.getElementById('exportBrainBtn').onclick = () => {
+        const blob = new Blob([JSON.stringify(state.knowledge, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `seap-brain-lv${state.level}.json`;
+        a.click();
+      };
+
+      // Tabs
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.section-view').forEach(v => v.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('view-' + tab.dataset.tab).classList.add('active');
+          closeMobileDrawers();
+        };
+      });
+
+      // Sandbox & Scratchpad
+      const runSandbox = () => {
+        document.getElementById('sandboxPreview').srcdoc = document.getElementById('sandboxCode').value;
+      };
+      document.getElementById('runSandboxBtn').onclick = runSandbox;
+      runSandbox();
+
+      const scratchpadArea = document.getElementById('scratchpadArea');
+      scratchpadArea.value = state.notes;
+      scratchpadArea.addEventListener('input', () => {
+        state.notes = scratchpadArea.value;
+        saveState();
+        const status = document.getElementById('noteStatus');
+        status.textContent = 'Saving...';
+        clearTimeout(window._noteTimer);
+        window._noteTimer = setTimeout(() => { status.textContent = 'Saved'; }, 400);
+      });
+
+      // Sliders
+      const sliderLearn = document.getElementById('sliderLearn');
+      const sliderTemp = document.getElementById('sliderTemp');
+      const sliderDepth = document.getElementById('sliderDepth');
+
+      sliderLearn.value = state.params.learnRate;
+      sliderTemp.value = state.params.temp;
+      sliderDepth.value = state.params.depth;
+      document.getElementById('valLearn').textContent = state.params.learnRate + 'x';
+      document.getElementById('valTemp').textContent = Number(state.params.temp).toFixed(2);
+      document.getElementById('valDepth').textContent = state.params.depth + ' Nodes';
+
+      sliderLearn.oninput = () => {
+        state.params.learnRate = parseFloat(sliderLearn.value);
+        document.getElementById('valLearn').textContent = state.params.learnRate.toFixed(1) + 'x';
+        saveState();
+      };
+      sliderTemp.oninput = () => {
+        state.params.temp = parseFloat(sliderTemp.value);
+        document.getElementById('valTemp').textContent = state.params.temp.toFixed(2);
+        saveState();
+      };
+      sliderDepth.oninput = () => {
+        state.params.depth = parseInt(sliderDepth.value, 10);
+        document.getElementById('valDepth').textContent = state.params.depth + ' Nodes';
+        saveState();
+      };
+
+      // API Config Modal
+      const apiModal = document.getElementById('apiModal');
+      document.getElementById('openApiModalBtn').onclick = () => {
+        document.getElementById('apiModeSelect').value = state.apiConfig.mode;
+        document.getElementById('apiEndpointInput').value = state.apiConfig.endpoint;
+        document.getElementById('apiKeyInput').value = state.apiConfig.apiKey;
+        apiModal.classList.add('open');
+      };
+      document.getElementById('closeApiModalBtn').onclick = () => apiModal.classList.remove('open');
+      document.getElementById('saveApiConfigBtn').onclick = () => {
+        state.apiConfig.mode = document.getElementById('apiModeSelect').value;
+        state.apiConfig.endpoint = document.getElementById('apiEndpointInput').value.trim();
+        state.apiConfig.apiKey = document.getElementById('apiKeyInput').value.trim();
+        document.getElementById('apiStatusTag').textContent =
+          state.apiConfig.mode === 'remote' ? `seaP Remote: ${state.apiConfig.endpoint}` : 'seaP Core: Embedded';
+        saveState();
+        apiModal.classList.remove('open');
+      };
+
+      document.getElementById('resetSystemBtn').onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      };
+
+      // Mobile Drawers
+      const leftDrawer = document.getElementById('leftDrawer');
+      const rightDrawer = document.getElementById('rightDrawer');
+      function closeMobileDrawers() {
+        leftDrawer.classList.remove('open');
+        rightDrawer.classList.remove('open');
+      }
+      document.getElementById('toggleLeftBtn').onclick = () => {
+        rightDrawer.classList.remove('open');
+        leftDrawer.classList.toggle('open');
+      };
+      document.getElementById('toggleRightBtn').onclick = () => {
+        leftDrawer.classList.remove('open');
+        rightDrawer.classList.toggle('open');
+      };
+      document.getElementById('closeDrawersBtn').onclick = closeMobileDrawers;
+
+      // Animated Neural Graph Visualizer
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+      const nodes = Array.from({ length: 18 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.85,
+        vy: (Math.random() - 0.5) * 0.85
+      }));
+
+      function animateNetwork() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const activeColor = (seaP.MODELS[state.activeModel] || seaP.MODELS.vector).color;
+        const speedMult = state.params.learnRate * 0.65;
+
+        nodes.forEach((n, i) => {
+          n.x += n.vx * speedMult;
+          n.y += n.vy * speedMult;
+          if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+          if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = n.x - nodes[j].x;
+            const dy = n.y - nodes[j].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 62) {
+              ctx.strokeStyle = activeColor + Math.floor((1 - dist / 62) * 200).toString(16).padStart(2, '0');
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(nodes[j].x, nodes[j].y);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = activeColor;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        requestAnimationFrame(animateNetwork);
+      }
+
+      // Boot
+      setActiveModel(state.activeModel);
+      updateProgressionUI();
+      renderHistory();
+      renderChat();
+      renderKnowledge();
+      animateNetwork();
+    })();
+  </script>
+</body>
+</html>
